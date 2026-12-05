@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STV0L VISUALES — Визуалы и помощник для Minecraft</title>
+<meta name="description" content="STV0L VISUALES — бесплатный Fabric-мод для Minecraft 1.21.11: прыжковые круги, трейлы, партиклы ударов, настраиваемый HUD, таймеры ивентов HolyWorld, помощник /ah и встроенная HolyWiki.">
+<meta property="og:title" content="STV0L VISUALES — Визуалы и помощник для Minecraft">
+<meta property="og:description" content="Визуалы, PvP-HUD, таймеры ивентов и HolyWiki в одном лёгком Fabric-моде.">
+<meta name="theme-color" content="#08090c">
+<link rel="icon" type="image/png" href="img/logo.png">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #08090c;
+  color: #ffffff;
+  overflow-x: hidden;
+  line-height: 1.5;
+  position: relative;
+  min-height: 100vh;
+}
+.stars, .stars2 { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 0; }
+.stars {
+  background-image:
+    radial-gradient(1.5px 1.5px at 40px 60px, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 120px 180px, rgba(255,255,255,0.5), transparent),
+    radial-gradient(2px 2px at 220px 90px, rgba(56,152,255,0.7), transparent),
+    radial-gradient(1.5px 1.5px at 310px 240px, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 420px 130px, rgba(255,255,255,0.4), transparent);
+  background-size: 480px 320px;
+  animation: moveStars 35s linear infinite;
+}
+.stars2 {
+  background-image:
+    radial-gradient(1px 1px at 80px 110px, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1.5px 1.5px at 190px 270px, rgba(56,152,255,0.5), transparent),
+    radial-gradient(1px 1px at 350px 50px, rgba(255,255,255,0.5), transparent);
+  background-size: 400px 300px;
+  animation: moveStars 55s linear infinite;
+}
+@keyframes moveStars { from { transform: translateY(0); } to { transform: translateY(-320px); } }
+
+.navbar-wrapper { position: fixed; top: 20px; left: 0; width: 100%; display: flex; justify-content: center; z-index: 100; padding: 0 20px; }
+.navbar {
+  width: 100%; max-width: 960px; height: 56px;
+  background: rgba(18, 20, 26, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 0 12px 0 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: #fff; text-decoration: none; letter-spacing: 0.5px; }
+.logo-img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid #3898ff; box-shadow: 0 0 12px rgba(43, 140, 255, 0.6); background: #040d1f; }
+.nav-links { display: flex; gap: 28px; }
+.nav-links a { color: #9ca3af; text-decoration: none; font-size: 14px; font-weight: 500; transition: color 0.2s; }
+.nav-links a:hover { color: #ffffff; }
+.nav-btn { background: #2386ff; color: #fff; font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 999px; border: none; cursor: pointer; transition: background 0.2s, transform 0.2s; }
+.nav-btn:hover { background: #3b95ff; transform: scale(1.03); }
+
+.container { position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: 0 24px; }
+.hero { padding-top: 165px; padding-bottom: 100px; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 48px; align-items: center; }
+.badge { display: inline-flex; align-items: center; gap: 8px; color: #3898ff; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+.badge-dot { width: 6px; height: 6px; border-radius: 50%; background: #3898ff; animation: pulse 2s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.4); } }
+.hero-title { font-size: 64px; font-weight: 800; line-height: 1.05; letter-spacing: -1.5px; margin-bottom: 20px; color: #ffffff; }
+.hero-title span { background: linear-gradient(90deg, #3898ff, #7cc0ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.hero-desc { font-size: 17px; color: #9ca3af; max-width: 540px; line-height: 1.65; margin-bottom: 32px; }
+.hero-buttons { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+.btn-primary { display: inline-flex; align-items: center; gap: 10px; background: #2386ff; color: #fff; font-weight: 600; font-size: 15px; padding: 14px 28px; border-radius: 999px; border: none; cursor: pointer; box-shadow: 0 0 28px rgba(35, 134, 255, 0.45); transition: all 0.25s ease; }
+.btn-primary:hover { background: #3b95ff; box-shadow: 0 0 38px rgba(35, 134, 255, 0.7); transform: translateY(-2px); }
+.btn-secondary { display: inline-flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 14px 26px; border-radius: 999px; transition: all 0.25s ease; }
+.btn-secondary:hover { background: rgba(255, 255, 255, 0.12); transform: translateY(-2px); }
+.version-pill { background: #2386ff; color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: #6b7280; }
+.avatar-showcase { display: flex; justify-content: center; align-items: center; }
+.preview-box {
+  width: 100%; max-width: 360px;
+  background: linear-gradient(180deg, rgba(56, 152, 255, 0.22), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(56, 152, 255, 0.35);
+  border-radius: 28px; padding: 12px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 55px rgba(35, 134, 255, 0.25);
+  animation: float 5s ease-in-out infinite;
+}
+@keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-12px); } }
+.avatar-card { width: 100%; aspect-ratio: 1 / 1; border-radius: 20px; overflow: hidden; background: #040d1f; }
+.avatar-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.section { padding: 80px 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.section-title { font-size: 32px; font-weight: 800; margin-bottom: 10px; }
+.section-sub { color: #9ca3af; font-size: 15px; margin-bottom: 40px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+.card { background: rgba(17, 19, 25, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 28px; transition: transform 0.25s ease, border-color 0.25s ease; }
+.card:hover { transform: translateY(-4px); border-color: rgba(56, 152, 255, 0.45); }
+.card h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.card p { color: #9ca3af; font-size: 14px; line-height: 1.6; }
+.tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #3898ff; }
+.price { font-size: 38px; font-weight: 800; margin: 10px 0 14px; }
+.price span { font-size: 14px; font-weight: 400; color: #9ca3af; }
+.card-btn { display: block; width: 100%; text-align: center; margin-top: 24px; padding: 13px; border-radius: 12px; font-weight: 600; font-size: 14px; color: #fff; background: #2386ff; border: none; cursor: pointer; box-shadow: 0 0 20px rgba(35, 134, 255, 0.35); transition: background 0.2s; }
+.card-btn:hover { background: #3b95ff; }
+.toast { position: fixed; bottom: 24px; right: 24px; background: #12151e; border: 1px solid #2386ff; color: #fff; padding: 16px 22px; border-radius: 14px; font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7); z-index: 200; display: none; max-width: calc(100vw - 48px); }
+.bottom-bar { position: relative; z-index: 1; border-top: 1px solid rgba(255, 255, 255, 0.06); padding: 40px 24px; text-align: center; color: #6b7280; font-size: 13px; }
+
+:root { --blue: #2386ff; --blue-light: #3898ff; --muted: #9ca3af; --dim: #6b7280; }
+section[id] { scroll-margin-top: 100px; }
+.glow-orb { position: fixed; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(circle, rgba(35, 134, 255, 0.16), transparent 65%); top: -160px; right: -180px; pointer-events: none; z-index: 0; }
+.glow-orb.two { top: auto; right: auto; bottom: -260px; left: -220px; background: radial-gradient(circle, rgba(56, 152, 255, 0.1), transparent 65%); }
+.hero-meta span { white-space: nowrap; }
+.preview-caption { display: flex; justify-content: space-between; align-items: center; padding: 14px 8px 4px; font-size: 13px; color: var(--muted); }
+.preview-caption b { color: #fff; font-weight: 700; }
+.status-dot { display: inline-flex; align-items: center; gap: 6px; color: #4ade80; font-weight: 600; }
+.status-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 10px #4ade80; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 80px; }
+.stat { background: rgba(17, 19, 25, 0.6); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 18px; padding: 20px 22px; }
+.stat-value { font-size: 28px; font-weight: 800; background: linear-gradient(90deg, #3898ff, #7cc0ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.stat-label { color: var(--dim); font-size: 13px; }
+
+.eyebrow { display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: var(--blue-light); margin-bottom: 10px; }
+.card-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; margin-bottom: 18px; background: rgba(35, 134, 255, 0.12); border: 1px solid rgba(56, 152, 255, 0.3); box-shadow: 0 0 18px rgba(35, 134, 255, 0.2); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.chip { font-size: 12px; color: #cbd5e1; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 999px; }
+
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 6px; padding: 6px; background: rgba(17, 19, 25, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 999px; margin-bottom: 28px; }
+.tab { font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: transparent; border: none; padding: 9px 18px; border-radius: 999px; cursor: pointer; transition: all 0.2s; }
+.tab:hover { color: #fff; }
+.tab.active { background: var(--blue); color: #fff; box-shadow: 0 0 20px rgba(35, 134, 255, 0.45); }
+.tab-panel { display: none; }
+.tab-panel.active { display: grid; animation: fadeUp 0.35s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.profile { position: relative; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.profile.selected { border-color: var(--blue-light); box-shadow: 0 0 30px rgba(35, 134, 255, 0.25); }
+.profile-emoji { font-size: 28px; margin-bottom: 14px; }
+.profile ul { list-style: none; margin-top: 14px; display: grid; gap: 6px; }
+.profile li { font-size: 13px; color: var(--muted); padding-left: 18px; position: relative; }
+.profile li::before { content: "✓"; position: absolute; left: 0; color: var(--blue-light); font-weight: 700; }
+
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: stretch; }
+.event-list { display: grid; gap: 10px; margin-top: 18px; }
+.event-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); font-size: 14px; }
+.event-name { display: flex; align-items: center; gap: 10px; }
+.event-timer { font-variant-numeric: tabular-nums; font-weight: 700; color: #7cc0ff; }
+.event-timer.now { color: #4ade80; }
+.chat-box { margin-top: 18px; display: grid; gap: 10px; }
+.msg { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.55; }
+.msg.user { justify-self: end; background: var(--blue); border-bottom-right-radius: 4px; }
+.msg.bot { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); color: #d1d5db; border-bottom-left-radius: 4px; }
+.msg.bot b { color: #fff; }
+
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; counter-reset: step; }
+.step { counter-increment: step; }
+.step::before { content: counter(step); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--blue); font-weight: 800; margin-bottom: 16px; box-shadow: 0 0 20px rgba(35, 134, 255, 0.5); }
+.step a { color: #7cc0ff; }
+code, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 6px; padding: 1px 6px; color: #e5e7eb; }
+kbd { border-bottom-width: 2px; }
+.keys { width: 100%; border-collapse: collapse; font-size: 14px; }
+.keys td { padding: 13px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); color: var(--muted); }
+.keys tr:last-child td { border-bottom: none; }
+.keys td:last-child { text-align: right; }
+.req-list { list-style: none; display: grid; gap: 12px; margin-top: 6px; }
+.req-list li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.req-list li:last-child { border-bottom: none; }
+.req-list b { color: #fff; font-weight: 600; }
+
+.download-card { max-width: 560px; margin: 0 auto; text-align: center; padding: 40px 32px; background: linear-gradient(180deg, rgba(56, 152, 255, 0.14), rgba(17, 19, 25, 0.85)); border-color: rgba(56, 152, 255, 0.35); }
+.download-card:hover { transform: none; }
+.download-card img { width: 84px; height: 84px; border-radius: 22px; border: 1.5px solid var(--blue-light); box-shadow: 0 0 30px rgba(43, 140, 255, 0.5); margin-bottom: 18px; background: #040d1f; }
+.file-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--dim); margin-top: 14px; }
+
+.faq { display: grid; gap: 12px; max-width: 820px; }
+.faq details { background: rgba(17, 19, 25, 0.8); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 18px 22px; transition: border-color 0.2s; }
+.faq details[open] { border-color: rgba(56, 152, 255, 0.45); }
+.faq summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--blue-light); font-size: 20px; line-height: 1; transition: transform 0.2s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { color: var(--muted); font-size: 14px; margin-top: 12px; line-height: 1.65; }
+
+.bottom-bar a { color: var(--muted); text-decoration: none; }
+.bottom-bar a:hover { color: #fff; }
+.footer-logo { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; margin-bottom: 10px; }
+.footer-logo img { width: 28px; height: 28px; border-radius: 50%; }
+.toast.show { display: block; animation: fadeUp 0.3s ease; }
+
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s ease; }
+.reveal.visible { opacity: 1; transform: none; }
+
+@media (max-width: 1000px) { .grid-4, .steps { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; padding-top: 130px; }
+  .hero-title { font-size: 46px; }
+  .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  .nav-links { display: none; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .split { grid-template-columns: 1fr; }
+  .nav-btn { padding: 8px 14px; }
+}
+@media (max-width: 560px) {
+  .grid-4, .steps { grid-template-columns: 1fr; }
+  .hero-title { font-size: 40px; }
+  .logo span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+<div class="stars2"></div>
+<div class="glow-orb"></div>
+<div class="glow-orb two"></div>
+
+<div class="navbar-wrapper">
+  <nav class="navbar">
+    <a href="#top" class="logo">
+      <img src="img/logo.png" alt="STV0L" class="logo-img" width="32" height="32">
+      <span>STV0L VISUALES</span>
+    </a>
+    <div class="nav-links">
+      <a href="#top">Главная</a>
+      <a href="#features">Функции</a>
+      <a href="#holyworld">HolyWorld</a>
+      <a href="#install">Установка</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <button onclick="downloadMod()" class="nav-btn">Скачать .JAR</button>
+  </nav>
+</div>
+
+<main class="container" id="top">
+  <section class="hero">
+    <div>
+      <div class="badge">
+        <span class="badge-dot"></span>
+        <span>Визуалы и PvP-помощник для Minecraft</span>
+      </div>
+
+      <h1 class="hero-title">
+        STV0L <br><span>VISUALES</span>
+      </h1>
+
+      <p class="hero-desc">
+        Прыжковые круги, трейлы, партиклы ударов, настраиваемый HUD с редактором позиций, таймеры ивентов, кейстроки и встроенная HolyWiki — всё в одном лёгком Fabric-моде.
+      </p>
+
+      <div class="hero-buttons">
+        <button onclick="downloadMod()" class="btn-primary">
+          <span>⬇</span>
+          <span>Скачать мод (.JAR)</span>
+        </button>
+        <a href="#features" class="btn-secondary">
+          <span>Что внутри</span>
+          <span class="version-pill">1.0.0</span>
+          <span>→</span>
+        </a>
+      </div>
+
+      <div class="hero-meta">
+        <span>✓ Полностью бесплатно</span>
+        <span>✓ Fabric Loader</span>
+        <span>✓ Гибкие темы и бинды</span>
+      </div>
+    </div>
+
+    <div class="avatar-showcase">
+      <div class="preview-box">
+        <div class="avatar-card">
+          <img src="img/logo.png" alt="STV0L VISUALES" width="360" height="360">
+        </div>
+        <div class="preview-caption">
+          <span><b>STV0l VIZUAL</b> · v1.0.0</span>
+          <span class="status-dot">MC 1.21.11</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stats reveal">
+    <div class="stat"><div class="stat-value">100+</div><div class="stat-label">настроек в меню</div></div>
+    <div class="stat"><div class="stat-value">4</div><div class="stat-label">готовых профиля в 1 клик</div></div>
+    <div class="stat"><div class="stat-value">16</div><div class="stat-label">биндов команд</div></div>
+    <div class="stat"><div class="stat-value">~320 KB</div><div class="stat-label">весит мод</div></div>
+  </div>
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <span class="eyebrow">Функции</span>
+    <h2 class="section-title">Всё, что нужно для красивой и удобной игры</h2>
+    <p class="section-sub">Меню открывается на <kbd>Right Shift</kbd> — каждую функцию можно включить, выключить и настроить под себя.</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="visuals" role="tab">Визуалы</button>
+      <button class="tab" data-tab="hud" role="tab">HUD и PvP</button>
+      <button class="tab" data-tab="camera" role="tab">Камера и рука</button>
+      <button class="tab" data-tab="fps" role="tab">FPS и интерфейс</button>
+    </div>
+
+    <div class="tab-panel grid-3 active" data-panel="visuals">
+      <div class="card">
+        <div class="card-icon">◎</div>
+        <h3>Jump Circles</h3>
+        <p>Светящиеся волны при каждом прыжке. Регулируй радиус, толщину кольца и скорость волны.</p>
+        <div class="chips"><span class="chip">Макс. радиус</span><span class="chip">Скорость волны</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">〰</div>
+        <h3>Trails и кристаллы</h3>
+        <p>Шлейф за игроком и орбитальные кристаллы кита в третьем лице. Длина, яркость и скорость орбиты — на твой вкус.</p>
+        <div class="chips"><span class="chip">Длина шлейфа</span><span class="chip">Высота ленты</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">✦</div>
+        <h3>Частицы удара</h3>
+        <p>Искры при попадании, хитмаркер, HitSound и вспышка экрана при уроне. Цвет урона подстраивается под тему.</p>
+        <div class="chips"><span class="chip">Кол-во искр</span><span class="chip">Размер искр</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">▲</div>
+        <h3>China Hat и Нимб</h3>
+        <p>Конус над головой, Нимб Китов (Halo) и аура под ногами. Можно показывать и тимейтам.</p>
+        <div class="chips"><span class="chip">Радиус конуса</span><span class="chip">Радиус ауры</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">☾</div>
+        <h3>Небо, время и погода</h3>
+        <p>Кастомное небо с яркими звёздами, своё время суток, отключение осадков, облаков и регулируемый туман.</p>
+        <div class="chips"><span class="chip">Своё время</span><span class="chip">FullBright</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">❖</div>
+        <h3>Атмосферные частицы</h3>
+        <p>Летающие 3D-частицы в мире, линии скорости при спринте и стильный BlockOverlay с мягкой заливкой граней.</p>
+        <div class="chips"><span class="chip">Плотность</span><span class="chip">Пульсация контура</span></div>
+      </div>
+    </div>
+
+    <div class="tab-panel grid-3" data-panel="hud">
+      <div class="card">
+        <div class="card-icon">▦</div>
+        <h3>Редактор HUD</h3>
+        <p>Перетаскивай виджеты прямо на экране: координаты с биомом, часы и сессия, TPS сервера, статус-чип FPS/MS.</p>
+        <div class="chips"><span class="chip">Прозрачность HUD</span><span class="chip">Сброс позиций</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⌨</div>
+        <h3>Кейстроки и CPS</h3>
+        <p>Отображение WASD, пробела, ЛКМ/ПКМ и кликов в секунду — удобно для записи видео и стримов.</p>
+        <div class="chips"><span class="chip">Клавиши + CPS</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⛨</div>
+        <h3>Броня и тотемы</h3>
+        <p>Прочность брони, алерт брони ниже 15%, алерт тотемов, комбо-счётчик и пульс экрана при ХП меньше 30%.</p>
+        <div class="chips"><span class="chip">Алерт тотемов</span><span class="chip">Моё ХП</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">◉</div>
+        <h3>TargetHUD</h3>
+        <p>Цель на прицеле со скином, здоровьем и бронёй. Плюс индикатор КД удара и тост «КД готово».</p>
+        <div class="chips"><span class="chip">Скин цели</span><span class="chip">Только активные КД</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">♥</div>
+        <h3>Тимейты</h3>
+        <p>Наведи прицел на союзника и нажми колёсико мыши — его броня появится в виджете «Броня тимейта».</p>
+        <div class="chips"><span class="chip">СКМ на игрока</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⌘</div>
+        <h3>Бинды команд</h3>
+        <p>До 16 биндов на 1 или 2 клавиши: зажми первую и нажми вторую. Команда отправляется сразу или вставляется в чат.</p>
+        <div class="chips"><span class="chip">Максимум 16</span><span class="chip">Комбинации</span></div>
+      </div>
+    </div>
+
+    <div class="tab-panel grid-3" data-panel="camera">
+      <div class="card">
+        <div class="card-icon">⊕</div>
+        <h3>Плавный Zoom</h3>
+        <p>Приближение на клавишу <kbd>C</kbd> с регулируемой плавностью и адаптивной чувствительностью мыши.</p>
+        <div class="chips"><span class="chip">Плавность</span><span class="chip">Адапт. сенса</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">↻</div>
+        <h3>Камера 360°</h3>
+        <p>Свободный обзор на <kbd>Alt</kbd>: осматривайся вокруг, не меняя направление движения персонажа.</p>
+        <div class="chips"><span class="chip">Freelook</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚔</div>
+        <h3>ViewModel</h3>
+        <p>Позиция, поворот и размер основной и левой руки, наклон меча, скорость взмаха и анимации удара.</p>
+        <div class="chips"><span class="chip">Rot X / Y / Z</span><span class="chip">Scale</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⛉</div>
+        <h3>Низкий щит</h3>
+        <p>Опусти щит и огонь, чтобы они не закрывали обзор в PvP. Убери тряску камеры при уроне.</p>
+        <div class="chips"><span class="chip">Высота щита</span><span class="chip">Высота огня</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">▭</div>
+        <h3>Aspect Ratio</h3>
+        <p>Растяг экрана как у про-игроков — настраивается ширина без смены разрешения монитора.</p>
+        <div class="chips"><span class="chip">Ширина растяга</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">✚</div>
+        <h3>Кастомный прицел</h3>
+        <p>Длина и толщина линий, зазор, точка в центре, тёмная обводка и живой предпросмотр в меню.</p>
+        <div class="chips"><span class="chip">Gap</span><span class="chip">Предпросмотр</span></div>
+      </div>
+    </div>
+
+    <div class="tab-panel grid-3" data-panel="fps">
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3>Макс. FPS в 1 клик</h3>
+        <p>Отключает тяжёлые частицы, тени сущностей, туман, облака, блеск чар и дальние таблички.</p>
+        <div class="chips"><span class="chip">Оптимизация рендера</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⏸</div>
+        <h3>15 FPS в фоне</h3>
+        <p>При Alt-Tab игра снижает частоту кадров — меньше нагрев и шум, больше ресурсов для других программ.</p>
+        <div class="chips"><span class="chip">Alt-Tab</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">✧</div>
+        <h3>Чистый мир</h3>
+        <p>Без частиц взрывов и ломания блоков, без лучей маяков, а таблички рендерятся только ближе 14 блоков.</p>
+        <div class="chips"><span class="chip">Скрыть облака</span><span class="chip">Скрыть осадки</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">◐</div>
+        <h3>Темы и RGB</h3>
+        <p>Сглаженный дизайн меню, RGB-тема со своим оттенком и насыщенностью, неон-свечение рамок и скругление углов.</p>
+        <div class="chips"><span class="chip">Палитра</span><span class="chip">Неон</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">▤</div>
+        <h3>Стильный хотбар</h3>
+        <p>Плавное скольжение выделенного слота, чары цифрами (IV → 4), таймер еды под прицелом.</p>
+        <div class="chips"><span class="chip">Плавная анимация</span></div>
+      </div>
+      <div class="card">
+        <div class="card-icon">☰</div>
+        <h3>Чистый интерфейс</h3>
+        <p>Скрытие ванильных бафов и скорборда, авто-спринт, список модулей и размытие фона меню.</p>
+        <div class="chips"><span class="chip">Авто-спринт</span><span class="chip">Blur</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFILES -->
+  <section class="section" id="profiles">
+    <span class="eyebrow">Готовые профили</span>
+    <h2 class="section-title">Настройка за один клик</h2>
+    <p class="section-sub">Не хочешь копаться в настройках? Выбери профиль — мод сам включит нужные функции.</p>
+
+    <div class="grid-4">
+      <button class="card profile selected" data-profile="Кит PvP">
+        <div class="profile-emoji">⚔️</div>
+        <h3>Кит PvP</h3>
+        <p>Для замесов и дуэлей.</p>
+        <ul>
+          <li>Hitmarker и HitSound</li>
+          <li>Таймер еды под прицелом</li>
+          <li>Алерт тотемов</li>
+          <li>Уведомление о готовности КД</li>
+        </ul>
+      </button>
+      <button class="card profile" data-profile="Эстетика Кит">
+        <div class="profile-emoji">🐋</div>
+        <h3>Эстетика Кит</h3>
+        <p>Максимум красоты.</p>
+        <ul>
+          <li>Трейлы и кристаллы</li>
+          <li>Нимб и аура</li>
+          <li>Атмосферные частицы</li>
+          <li>Кастомное небо</li>
+        </ul>
+      </button>
+      <button class="card profile" data-profile="Турбо FPS">
+        <div class="profile-emoji">🚀</div>
+        <h3>Турбо FPS</h3>
+        <p>Для слабых ПК.</p>
+        <ul>
+          <li>Без лишних частиц</li>
+          <li>Без теней и тумана</li>
+          <li>Без облаков и блеска чар</li>
+          <li>15 FPS в фоне</li>
+        </ul>
+      </button>
+      <button class="card profile" data-profile="Минимализм">
+        <div class="profile-emoji">◻️</div>
+        <h3>Минимализм</h3>
+        <p>Только самое нужное.</p>
+        <ul>
+          <li>Чистый экран</li>
+          <li>Компактный HUD</li>
+          <li>Скрытый скорборд</li>
+          <li>Кастомный прицел</li>
+        </ul>
+      </button>
+    </div>
+  </section>
+
+  <!-- HOLYWORLD -->
+  <section class="section" id="holyworld">
+    <span class="eyebrow">Для игроков HolyWorld</span>
+    <h2 class="section-title">Ивенты, аукцион и ИИ-помощник</h2>
+    <p class="section-sub">Мод сам читает таймеры из чата, BossBar, скорборда и <code>/event</code> — ты всегда знаешь, куда бежать.</p>
+
+    <div class="split">
+      <div class="card">
+        <div class="card-icon">⏱</div>
+        <h3>Таймеры ивентов на HUD</h3>
+        <p>Груз / Аирдроп, Пиратский корабль, Ивент Джейка, Мистический сундук, Метеорит, Вулкан, Солнечный шторм и все виды шахт — от обычной до мифической.</p>
+        <div class="event-list" id="events">
+          <div class="event-row"><span class="event-name">📦 Груз / Аирдроп</span><span class="event-timer" data-sec="252">4:12</span></div>
+          <div class="event-row"><span class="event-name">🏴‍☠️ Пиратский корабль</span><span class="event-timer" data-sec="738">12:18</span></div>
+          <div class="event-row"><span class="event-name">⛏ Мифическая шахта</span><span class="event-timer now" data-sec="0">Сейчас!</span></div>
+          <div class="event-row"><span class="event-name">🔮 Мистический сундук</span><span class="event-timer" data-sec="1525">25:25</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">🤖</div>
+        <h3>Помощник Холика (ИИ 2.0)</h3>
+        <p>Окно-помощник прямо в инвентаре. Отвечает по базе wiki.holyworld.me: предметы, крафты, PvP-советы и активные ивенты.</p>
+        <div class="chat-box">
+          <div class="msg user">как поднять фпс?</div>
+          <div class="msg bot">Открой меню (<b>Right Shift</b>) → «Стиль / ИИ» и нажми <b>«Макс. FPS (1 клик)»</b> — отключатся тяжёлые частицы, тени, туман и облака.</div>
+          <div class="msg user">что за трапка?</div>
+          <div class="msg bot">Трапка ловит соперника в ловушку. Выход — <b>Эндер-перл</b> или <b>Хорус</b>. Посмотри раздел «Ком снега, Пласт, Стан».</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top: 24px;">
+      <div class="card">
+        <div class="card-icon">💰</div>
+        <h3>Помощник /ah</h3>
+        <p>Считает цену за 1 штуку в каждом лоте и подсвечивает лучшее предложение зелёной рамкой ★.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🧪</div>
+        <h3>Ресурсы PvP</h3>
+        <p>Счётчик трапок, пластов, перлов, хоруса, чарок, яблок и бафов прямо на экране.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔔</div>
+        <h3>PvP-оповещения</h3>
+        <p>Всплывающие уведомления о КД предметов, низкой броне, тотемах и начале ивентов.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTALL -->
+  <section class="section" id="install">
+    <span class="eyebrow">Установка</span>
+    <h2 class="section-title">Готово за пару минут</h2>
+    <p class="section-sub">Мод работает на клиенте, ставить его на сервер не нужно.</p>
+
+    <div class="steps">
+      <div class="card step">
+        <h3>Установи Fabric</h3>
+        <p>Скачай установщик с <a href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener">fabricmc.net</a> и выбери версию <b>1.21.11</b>.</p>
+      </div>
+      <div class="card step">
+        <h3>Добавь Fabric API</h3>
+        <p>Скачай <a href="https://modrinth.com/mod/fabric-api" target="_blank" rel="noopener">Fabric API</a> для 1.21.11 и положи в папку <code>mods</code>.</p>
+      </div>
+      <div class="card step">
+        <h3>Скачай STV0L</h3>
+        <p>Нажми «Скачать .JAR» и перемести файл в <code>.minecraft/mods</code>.</p>
+      </div>
+      <div class="card step">
+        <h3>Играй</h3>
+        <p>Запусти профиль Fabric и нажми <kbd>Right Shift</kbd>, чтобы открыть меню.</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 24px;">
+      <div class="card">
+        <h3>Требования</h3>
+        <ul class="req-list">
+          <li><span>Minecraft</span><b>1.21.11</b></li>
+          <li><span>Fabric Loader</span><b>0.16.0+</b></li>
+          <li><span>Fabric API</span><b>любая под 1.21.11</b></li>
+          <li><span>Java</span><b>21+</b></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Клавиши по умолчанию</h3>
+        <table class="keys">
+          <tr><td>Открыть меню</td><td><kbd>Right Shift</kbd></td></tr>
+          <tr><td>Плавный Zoom</td><td><kbd>C</kbd></td></tr>
+          <tr><td>Камера 360°</td><td><kbd>Alt</kbd></td></tr>
+          <tr><td>Добавить / убрать тимейта</td><td><kbd>СКМ</kbd></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section class="section" id="download">
+    <div class="card download-card reveal">
+      <img src="img/logo.png" alt="STV0L VISUALES" width="84" height="84">
+      <span class="tag">Последняя версия</span>
+      <div class="price">0 ₽ <span>/ навсегда</span></div>
+      <p>STV0L VISUALES 1.0.0 — все функции бесплатно, без рекламы и регистрации.</p>
+      <button onclick="downloadMod()" class="card-btn">⬇ Скачать stv0l-vizual-1.0.0.jar</button>
+      <div class="file-meta">
+        <span>Fabric</span><span>MC 1.21.11</span><span>Java 21</span><span>~320 KB</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <span class="eyebrow">FAQ</span>
+    <h2 class="section-title">Частые вопросы</h2>
+    <p class="section-sub">Не нашёл ответ? Спроси Помощника Холика прямо в игре.</p>
+
+    <div class="faq">
+      <details>
+        <summary>Мод бесплатный?</summary>
+        <p>Да, полностью. Все функции доступны сразу после установки, без подписок и ключей.</p>
+      </details>
+      <details>
+        <summary>Работает ли мод на Forge или OptiFine?</summary>
+        <p>Нет, STV0L VISUALES сделан под Fabric. Для оптимизации вместо OptiFine используй встроенный профиль «Турбо FPS».</p>
+      </details>
+      <details>
+        <summary>Меню не открывается — что делать?</summary>
+        <p>Проверь, что в папке <code>mods</code> лежит Fabric API, а игра запущена через профиль Fabric 1.21.11. Клавишу меню можно переназначить в «Настройки → Управление → STV0l VIZUAL».</p>
+      </details>
+      <details>
+        <summary>Как добавить тимейта?</summary>
+        <p>Наведи прицел на союзника и нажми среднюю кнопку мыши. Повторное нажатие удаляет игрока из тимейтов.</p>
+      </details>
+      <details>
+        <summary>Мод упадёт по FPS?</summary>
+        <p>Мод лёгкий, а тяжёлые визуалы можно отключить одной кнопкой «Макс. FPS». На слабых ПК он часто даже повышает FPS за счёт отключения лишних частиц и теней.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="bottom-bar">
+  <div class="footer-logo">
+    <img src="img/logo.png" alt="" width="28" height="28">
+    <span>STV0L VISUALES</span>
+  </div>
+  <p>Автор: im_stv0l · Лицензия MIT · <a href="#top">Наверх ↑</a></p>
+  <p style="margin-top: 6px;">Не является официальным продуктом Minecraft. Не одобрено и не связано с Mojang или Microsoft.</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// Путь к моду — относительный, работает и локально, и на любом хостинге
+const MOD_URL = "downloads/stv0l-vizual-1.0.0.jar";
+const MOD_FILE = "stv0l-vizual-1.0.0.jar";
+
+function showToast(text) {
+  const toast = document.getElementById("toast");
+  toast.textContent = text;
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 3500);
+}
+
+function downloadMod() {
+  const link = document.createElement("a");
+  link.href = MOD_URL;
+  link.download = MOD_FILE;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  showToast("✓ Загрузка началась! Перемести файл в папку .minecraft/mods");
+}
+
+// Вкладки
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+    document.querySelectorAll(".tab-panel").forEach((p) =>
+      p.classList.toggle("active", p.dataset.panel === tab.dataset.tab)
+    );
+  });
+});
+
+// Профили
+document.querySelectorAll(".profile").forEach((card) => {
+  card.addEventListener("click", () => {
+    document.querySelectorAll(".profile").forEach((c) => c.classList.toggle("selected", c === card));
+    showToast("Профиль «" + card.dataset.profile + "» — включается в меню мода в 1 клик");
+  });
+});
+
+// Демо-таймеры
+const timers = document.querySelectorAll(".event-timer");
+setInterval(() => {
+  timers.forEach((el) => {
+    let s = Number(el.dataset.sec);
+    if (s <= 0) {
+      if (el.classList.contains("now")) {
+        s = Number(el.dataset.reset || 0);
+        if (!s) return;
+      }
+    }
+    s -= 1;
+    if (s <= 0) {
+      el.dataset.sec = 0;
+      el.dataset.reset = 1800;
+      el.textContent = "Сейчас!";
+      el.classList.add("now");
+      return;
+    }
+    el.classList.remove("now");
+    el.dataset.sec = s;
+    el.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  });
+}, 1000);
+
+// Появление при скролле
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e) => {
+    if (e.isIntersecting) {
+      e.target.classList.add("visible");
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll(".section, .reveal").forEach((el) => {
+  el.classList.add("reveal");
+  io.observe(el);
+});
+</script>
+</body>
+</html>
